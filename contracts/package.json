@@ -1,0 +1,12 @@
+{
+  "name": "city-validator-contracts",
+  "private": true,
+  "scripts": {
+    "build": "solcjs --bin --abi IncidentAnchor.sol -o build",
+    "deploy:local": "node deploy-local.mjs",
+    "relayer": "node relayer.mjs"
+  },
+  "dependencies": { "ethers": "^6.15.0" },
+  "devDependencies": { "solc": "^0.8.30" },
+  "overrides": { "tmp": "^0.2.6" }
+}

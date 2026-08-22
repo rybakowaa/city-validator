@@ -1,0 +1,263 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: city-validator-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: city_validator
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d city_validator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: city-validator-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    container_name: city-validator-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio-dev-password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        until mc alias set local http://minio:9000 minio minio-dev-password; do sleep 1; done;
+        mc mb --ignore-existing local/city-validator-evidence;
+        mc anonymous set download local/city-validator-evidence
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: city-validator-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  ollama-init:
+    image: curlimages/curl:latest
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        curl --fail --show-error --no-buffer
+        http://ollama:11434/api/pull
+        -H 'Content-Type: application/json'
+        -d '{"name":"gemma3:4b","stream":false}'
+
+  camera-simulator:
+    build: ./camera-simulator
+    container_name: city-validator-camera-simulator
+    restart: unless-stopped
+    ports:
+      - "8090:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost/cameras/waste-camera.png"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:latest
+    container_name: city-validator-anvil
+    restart: unless-stopped
+    entrypoint: ["anvil"]
+    command: ["--host", "0.0.0.0", "--chain-id", "31337", "--block-time", "1"]
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  contract-deploy:
+    build: ./contracts
+    depends_on:
+      anvil:
+        condition: service_healthy
+    command: ["node", "deploy-local.mjs"]
+    environment:
+      EVM_RPC_URL: http://anvil:8545
+      EVM_PRIVATE_KEY: ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+      EVM_CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+
+  relayer:
+    build: ./contracts
+    container_name: city-validator-relayer
+    restart: unless-stopped
+    depends_on:
+      contract-deploy:
+        condition: service_completed_successfully
+    environment:
+      EVM_RPC_URL: http://anvil:8545
+      EVM_PRIVATE_KEY: ac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+      EVM_CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+      PORT: 8787
+    ports:
+      - "8787:8787"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8787/health').then(r=>{if(!r.ok)process.exit(1)})"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: city-validator-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      ollama-init:
+        condition: service_completed_successfully
+      relayer:
+        condition: service_healthy
+      camera-simulator:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/city_validator
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_API_URL: http://localhost:8000
+      IMAGE_STORAGE_PATH: /data/evidence
+      STORAGE_MODE: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: http://localhost:9000
+      S3_BUCKET: city-validator-evidence
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio-dev-password
+      AI_PROVIDER: ollama
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: gemma3:4b
+      SIMULATION_CAMERA_BASE_URL: http://camera-simulator
+      ALLOWED_PRIVATE_SOURCE_HOSTS: camera-simulator
+      BLOCKCHAIN_MODE: evm
+      EVM_RPC_URL: http://anvil:8545
+      EVM_CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+      BLOCKCHAIN_RELAYER_URL: http://relayer:8787/anchor
+      SECRET_KEY: ${SECRET_KEY:-local-compose-secret-change-me}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001
+    ports:
+      - "8000:8000"
+    volumes:
+      - evidence_data:/data/evidence
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build: ./backend
+    container_name: city-validator-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/city_validator
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_API_URL: http://localhost:8000
+      IMAGE_STORAGE_PATH: /data/evidence
+      STORAGE_MODE: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: http://localhost:9000
+      S3_BUCKET: city-validator-evidence
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio-dev-password
+      AI_PROVIDER: ollama
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: gemma3:4b
+      BLOCKCHAIN_MODE: evm
+      EVM_RPC_URL: http://anvil:8545
+      EVM_CONTRACT_ADDRESS: 0x5FbDB2315678afecb367f032d93F642f64180aa3
+      BLOCKCHAIN_RELAYER_URL: http://relayer:8787/anchor
+      SECRET_KEY: ${SECRET_KEY:-local-compose-secret-change-me}
+    volumes:
+      - evidence_data:/data/evidence
+
+  scheduler:
+    build: ./backend
+    container_name: city-validator-scheduler
+    restart: unless-stopped
+    command: ["python", "-m", "app.scheduler"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/city_validator
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_API_URL: http://localhost:8000
+      STORAGE_MODE: s3
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_PUBLIC_URL: http://localhost:9000
+      S3_BUCKET: city-validator-evidence
+      S3_ACCESS_KEY: minio
+      S3_SECRET_KEY: minio-dev-password
+      AI_PROVIDER: ollama
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: gemma3:4b
+      ALLOWED_PRIVATE_SOURCE_HOSTS: camera-simulator
+      # TfL publishes snapshots on a multi-minute cadence; five minutes keeps
+      # the local Gemma worker real-time without accumulating duplicate frames.
+      CAPTURE_INTERVAL_SECONDS: 300
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    container_name: city-validator-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+
+volumes:
+  postgres_data:
+  minio_data:
+  evidence_data:
+  ollama_data:

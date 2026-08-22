@@ -1,0 +1,75 @@
+from enum import StrEnum
+
+
+class Category(StrEnum):
+    WASTE = "WASTE"
+    ROADS = "ROADS"
+    ACCESSIBILITY = "ACCESSIBILITY"
+    INFRASTRUCTURE = "INFRASTRUCTURE"
+    VANDALISM = "VANDALISM"
+    ENVIRONMENT = "ENVIRONMENT"
+
+
+INCIDENT_TAXONOMY: dict[str, tuple[str, ...]] = {
+    Category.WASTE.value: (
+        "LITTER",
+        "ILLEGAL_DUMPING",
+        "OVERFLOWING_BIN",
+        "BROKEN_BIN",
+        "BROKEN_GLASS",
+    ),
+    Category.ROADS.value: (
+        "POTHOLE",
+        "ROAD_DAMAGE",
+        "ROAD_DEBRIS",
+        "DAMAGED_ROAD_MARKINGS",
+        "FLOODING",
+    ),
+    Category.ACCESSIBILITY.value: (
+        "BROKEN_PAVEMENT",
+        "BLOCKED_PAVEMENT",
+        "WHEELCHAIR_OBSTRUCTION",
+        "ABANDONED_OBJECT",
+        "CONSTRUCTION_OBSTRUCTION",
+    ),
+    Category.INFRASTRUCTURE.value: (
+        "BROKEN_STREETLIGHT",
+        "DAMAGED_SIGN",
+        "BROKEN_BOLLARD",
+        "BROKEN_BENCH",
+        "DAMAGED_BUS_STOP",
+        "BROKEN_FENCE",
+    ),
+    Category.VANDALISM.value: (
+        "GRAFFITI",
+        "DAMAGED_PUBLIC_PROPERTY",
+        "VANDALISED_SIGN",
+    ),
+    Category.ENVIRONMENT.value: (
+        "FALLEN_TREE",
+        "BROKEN_BRANCH",
+        "BLOCKED_DRAIN",
+        "STANDING_WATER",
+        "OVERGROWN_VEGETATION",
+    ),
+}
+
+WASTE_SUBCATEGORIES = set(INCIDENT_TAXONOMY[Category.WASTE.value])
+
+
+class IncidentStatus(StrEnum):
+    DETECTED = "DETECTED"
+    CANDIDATE = "CANDIDATE"
+    AWAITING_VALIDATION = "AWAITING_VALIDATION"
+    VERIFIED = "VERIFIED"
+    REJECTED = "REJECTED"
+    REPORTED = "REPORTED"
+    ACKNOWLEDGED = "ACKNOWLEDGED"
+    CLAIMED_RESOLVED = "CLAIMED_RESOLVED"
+    AWAITING_RESOLUTION_VALIDATION = "AWAITING_RESOLUTION_VALIDATION"
+    RESOLVED = "RESOLVED"
+
+
+class ValidationKind(StrEnum):
+    DETECTION = "DETECTION"
+    RESOLUTION = "RESOLUTION"
