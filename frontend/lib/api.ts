@@ -1,9 +1,14 @@
 import type { CheckInPayload, CheckInResult, Incident, PhotoScanResult, Profile, Reward, RiskZone, ValidationResult } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 const DEMO_TOKEN_KEY = "city-validator-field-token-v2";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (DEMO_MODE) {
+    const { demoRequest } = await import("./demo-api");
+    return demoRequest<T>(path, init);
+  }
   const response = await fetch(`${API_URL}${path}`, { cache: "no-store", ...init });
   if (!response.ok) {
     const message = await response.text();
@@ -14,6 +19,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function ensureDemo(): Promise<string | null> {
   if (typeof window === "undefined") return null;
+  if (DEMO_MODE) return "browser-demo";
   const existing = window.localStorage.getItem(DEMO_TOKEN_KEY);
   if (existing) return existing;
   try {

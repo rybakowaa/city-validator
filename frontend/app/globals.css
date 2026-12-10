@@ -12,6 +12,15 @@
   color: var(--ink);
   background: var(--paper);
 }
+.demo-banner { min-height: 40px; padding: 9px 24px; display: flex; justify-content: space-between; gap: 16px; background: #193c30; color: white; font-size: 14px; line-height: 22px; }
+.demo-banner a { text-decoration: underline; font-weight: 700; }
+.public-demo .map-page { height: calc(100dvh - 108px); }
+@media (max-width: 900px) {
+  .demo-banner { padding: 9px 14px; }
+  .demo-detail { display: none; }
+  .public-demo .map-page { height: calc(100dvh - 162px); }
+  .public-demo .incident-card { max-height: 48dvh; }
+}
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 button, input { font: inherit; }

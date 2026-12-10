@@ -5,7 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { CityMap } from "@/components/CityMap";
 import { IncidentCard } from "@/components/IncidentCard";
 import { PredictionCard } from "@/components/PredictionCard";
-import { api, ensureDemo } from "@/lib/api";
+import { api, DEMO_MODE, ensureDemo } from "@/lib/api";
 import type { CheckInPayload, CheckInResult, Incident, RiskZone, ScanPreview } from "@/lib/types";
 
 type MapMode = "LIVE" | "PREDICTION";
@@ -39,7 +39,7 @@ export default function MapPage() {
     const answered = answeredIncidentIds();
     rows = [...rows].sort((a, b) => Number(answered.has(a.id)) - Number(answered.has(b.id)) || Number(b.ai_provider === "ollama") - Number(a.ai_provider === "ollama") || b.id - a.id);
     const forecasts = await api.riskZones();
-    const requestedIncidentId = Number(new URLSearchParams(window.location.search).get("incident"));
+    const requestedIncidentId = Number(new URLSearchParams(window.location.search).get("incident") || (DEMO_MODE ? "70" : ""));
     const requestedIncident = !initialIncidentApplied.current && Number.isInteger(requestedIncidentId)
       ? rows.find((item) => item.id === requestedIncidentId) ?? null
       : null;
@@ -166,7 +166,7 @@ export default function MapPage() {
       </div>
       {mode === "LIVE" && <div className="category-switch">
         {["All", "Waste", "Roads", "Infrastructure", "Accessibility", "Vandalism", "Environment"].map((item) => <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>{item}</button>)}
-        <button className="scan-button" disabled={!selected || scanBusy} onClick={() => fileInput.current?.click()}>{scanBusy ? "Scanning…" : "Scan photo · Gemma"}</button>
+        <button className="scan-button" disabled={!selected || scanBusy} onClick={() => DEMO_MODE ? setScanMessage("Photo scanning runs with local Gemma. Open the GitHub project to scan your own photos.") : fileInput.current?.click()}>{scanBusy ? "Scanning…" : "Scan photo · Gemma"}</button>
       </div>}
       {mode === "PREDICTION" && <div className="prediction-horizon"><span>Forecast horizon</span><strong>Next 24–48 hours</strong><em>Simulation</em></div>}
       <input ref={fileInput} className="visually-hidden" type="file" accept="image/*" onChange={(event) => scanPhoto(event.target.files?.[0])} />

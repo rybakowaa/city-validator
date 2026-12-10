@@ -1,6 +1,7 @@
 "use client";
 
 import type { CheckInResult, Incident } from "@/lib/types";
+import { DEMO_MODE } from "@/lib/api";
 
 export function IncidentCard({ incident, busy, onAnswer, onClose, requireOnsite = false, checkIn, checkInBusy = false, onCheckIn }: {
   incident: Incident;
@@ -39,7 +40,7 @@ export function IncidentCard({ incident, busy, onAnswer, onClose, requireOnsite 
     </div>
     <div className={`camera-provenance ${isPublicLiveCamera ? "camera-live" : ""}`}>
       <span>{incident.camera_source === "tfl_public_camera" ? "● TFL PUBLIC CAMERA" : incident.camera_source === "public_live_camera" ? "● PUBLIC LIVE CAMERA" : incident.camera_source === "simulation" ? "SIMULATED CAMERA" : "CAMERA EVIDENCE"}</span>
-      <strong>{incident.camera_name}</strong>
+      <strong>{incident.camera_name}{DEMO_MODE ? " · saved frame" : ""}</strong>
     </div>
     <div className="status-line"><span className={`status-dot ${incident.status.toLowerCase()}`} />{incident.status.replaceAll("_", " ")}</div>
     <div className="evidence" style={evidenceStyle}>

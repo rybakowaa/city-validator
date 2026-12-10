@@ -1,5 +1,9 @@
 # City Validator / GEMM
 
+**Built in 4 hours at a hackathon.**
+
+**[Open the interactive demo](https://gemm-city-validator.spunky-larch-0169.chatgpt.site)** · No installation or local server needed.
+
 A map-first urban intelligence platform that turns visual signals into
 community-verified physical-world incidents and operational risk forecasts.
 
@@ -8,6 +12,23 @@ accessibility obstructions, vandalism, infrastructure damage, and environmental
 hazards. AI detections are treated as candidates until independent people answer
 one binary question on location. Verified history then drives simulated hotspot
 predictions and inspection-frequency recommendations for city services.
+
+## Screenshots
+
+Captured from the running local project. The public demo uses saved camera
+evidence; forecasts and rewards are simulations.
+
+**Incident map & AI evidence**
+
+![London incident map with Gemma camera evidence and a location-based validation card](docs/screenshots/live-incidents.png)
+
+**On-site validation**
+
+![Demo arrival confirmed, with Yes and No answers enabled](docs/screenshots/onsite-validation.png)
+
+**Risk forecasts & inspection planning**
+
+![Simulated London risk zones with incident probability and recommended inspection frequency](docs/screenshots/predictions.png)
 
 ## Core capabilities
 
@@ -56,6 +77,9 @@ cryptographic proofs. See [the detailed architecture](docs/ARCHITECTURE.md).
 | Runtime | Docker Compose |
 
 ## Prerequisites
+
+The instructions below run the full backend and local AI pipeline. `localhost`
+links work only on the computer running the project.
 
 - Docker Desktop with Docker Compose
 - At least 8 GB of free memory recommended
@@ -177,6 +201,22 @@ curl http://localhost:8000/predictions/recommendations
 25. Public snapshot and fleet/upload source types share the same ingestion model, with evidence active in MinIO. Two self-hosted online simulation feeds are registered automatically and continuously ingested in local Docker.
 26. On-site validation check-ins with device GPS or an explicitly marked demo position, stored distance evidence and immediate wallet balance updates.
 27. A history-aware simulation forecast API, red/yellow/green risk polygons and check-frequency recommendations.
+
+## Build the public demo
+
+To build the browser-only public demo with bundled sample data:
+
+```bash
+cd frontend
+npm ci
+npm run build:demo
+# Serve the generated out/ directory with any static web host.
+```
+
+The public demo supports map exploration, simulated arrival, YES/NO validation,
+browser-local GEM rewards, and forecast exploration. Photo scanning requires the
+full local stack. Demo answers do not change the project's database and demo
+reward codes have no real-world value.
 
 ## Test
 
