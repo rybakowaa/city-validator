@@ -76,110 +76,16 @@ cryptographic proofs. See [the detailed architecture](docs/ARCHITECTURE.md).
 | Audit layer | Solidity, Anvil, EVM, SHA-256, Merkle trees |
 | Runtime | Docker Compose |
 
-## Prerequisites
-
-The instructions below run the full backend and local AI pipeline. `localhost`
-links work only on the computer running the project.
-
-- Docker Desktop with Docker Compose
-- At least 8 GB of free memory recommended
-- Approximately 5 GB of free disk space for containers and the Gemma model
-
-## Quick start
-
-Clone the repository, create the local environment file, and start the stack:
-
-```bash
-git clone https://github.com/rybakowaa/city-validator.git
-cd city-validator
-cp .env.example .env
-docker compose up -d --build
-```
-
-Check the services:
-
-```bash
-docker compose ps
-curl http://localhost:8000/health
-```
-
-- Product: http://localhost:3001 (port 3000 was already occupied in this workspace)
-- API: http://localhost:8000
-- Swagger: http://localhost:8000/docs
-- MinIO console: http://localhost:9001 (`minio` / `minio-dev-password`)
-- Ollama: http://localhost:11434 (`gemma3:4b`, local vision)
-- Sim camera 01 (waste): http://localhost:8090/cameras/waste-camera.png
-- Sim camera 02 (road damage): http://localhost:8090/cameras/road-camera.png
-- Public live camera: EarthCam / Abbey Road crossing (`DAMAGED_ROAD_MARKINGS` candidate).
-- Public live camera: Darlington Hotel / Sussex Gardens (`ILLEGAL_DUMPING` candidate).
-
-The two public-camera incidents were created from repeated current frames by the
-same Gemma + temporal pipeline as every other detection. Their cards are labelled
-`PUBLIC LIVE CAMERA`; the Sussex Gardens result also carries a human-QA audit note
-that rejects traffic cones and normalises the visible refuse bags.
-- Local EVM RPC: http://localhost:8545 (Anvil, chain id `31337`)
-- Audit relayer: http://localhost:8787
-
-The first start downloads the local vision model (about 3.3 GB), so it takes longer than later starts.
-
 ## Demo walkthrough
 
-1. Open http://localhost:3001 in a fresh browser tab.
-2. Stay in **Live incidents**, select a red area and inspect the Gemma evidence image and projected location.
-3. Press **Simulate arrival**, then answer **Yes** or **No**. The backend records an on-site check-in and the UI adds `+5 GEM` to the wallet.
-4. Switch to **Predictions**. Click red, yellow and green risk zones to inspect the simulated probability, peak window and recommended checks per day.
+1. Use **Open the interactive demo** at the top of this page. No installation or account is required.
+2. In **Live incidents**, select a red area to inspect saved Gemma camera evidence and its projected location.
+3. Press **Simulate arrival**, then answer **Yes** or **No**. The demo adds `+5 GEM` to your browser-local wallet.
+4. Switch to **Predictions** to explore risk zones, simulated probabilities and recommended checks per day.
+5. Explore **Validate**, **Rewards** and **Profile** to try the rest of the prototype.
 
-The prediction layer is deliberately labelled **Simulation**. Its probability combines deterministic demo patterns with real incident history stored in this local database; it is not presented as a trained production forecast.
-
-Create an active demo candidate:
-
-```bash
-curl -X POST http://localhost:8000/demo/bootstrap
-```
-
-Scan a real photo with local Gemma and immediately receive its AI bounding box
-plus the camera-projected map area:
-
-```bash
-curl -F "image=@street-frame.jpg" http://localhost:8000/cameras/1/scan
-```
-
-The selected camera supplies latitude, longitude, heading and horizontal FOV.
-Gemma supplies the incident category, subcategory, confidence and normalized `bbox`.
-The backend converts that `bbox` into a deterministic GeoJSON/PostGIS polygon;
-after three matching observations it is persisted as an incident. The map UI
-also exposes this flow through **Scan photo · Gemma**.
-
-Run one complete incident through detection, temporal grouping, validation, reporting, Merkle anchoring and resolution:
-
-```bash
-curl -X POST http://localhost:8000/demo/run-e2e
-```
-
-Load the official ONS December 2025 London borough boundaries into PostGIS:
-
-```bash
-curl -X POST http://localhost:8000/authorities/sync-london
-```
-
-Check every integration without triggering external side effects:
-
-```bash
-curl http://localhost:8000/system/integrations
-```
-
-Inspect the full incident taxonomy used by Gemma, validation and reporting:
-
-```bash
-curl http://localhost:8000/taxonomy
-```
-
-Inspect forecast zones and operational recommendations:
-
-```bash
-curl http://localhost:8000/predictions/zones
-curl http://localhost:8000/predictions/recommendations
-```
+The public demo uses saved evidence and simulated forecasts and rewards. Photo
+scanning with Gemma requires running the full project yourself.
 
 ## Implemented stages
 
