@@ -27,6 +27,8 @@ yarn-error.log*
 
 # Local runtime data
 evidence/
+!frontend/public/demo/evidence/
+!frontend/public/demo/evidence/*
 data/
 *.sqlite
 *.sqlite3
