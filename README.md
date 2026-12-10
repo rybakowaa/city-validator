@@ -15,16 +15,16 @@ predictions and inspection-frequency recommendations for city services.
 
 ## Screenshots
 
-Captured from the running local project. The public demo uses saved camera
+Captured from the running project and public demo. The public demo uses saved camera
 evidence; forecasts and rewards are simulations.
 
 **Incident map & AI evidence**
 
 ![London incident map with Gemma camera evidence and a location-based validation card](docs/screenshots/live-incidents.png)
 
-**On-site validation**
+**GEM rewards & marketplace**
 
-![Demo arrival confirmed, with Yes and No answers enabled](docs/screenshots/onsite-validation.png)
+![GEM rewards marketplace with a demo wallet balance and coffee, bike ride, cinema and event rewards](docs/screenshots/rewards.png)
 
 **Risk forecasts & inspection planning**
 
