@@ -22,9 +22,9 @@ evidence; forecasts and rewards are simulations.
 
 ![London incident map with Gemma camera evidence and a location-based validation card](docs/screenshots/live-incidents.png)
 
-**GEM rewards & marketplace**
+**Road damage · pothole detection**
 
-![GEM rewards marketplace with a demo wallet balance and coffee, bike ride, cinema and event rewards](docs/screenshots/rewards.png)
+![Pothole incident in Southwark with camera evidence, a Gemma detection box and its location on the map](docs/screenshots/road-pothole.png)
 
 **Risk forecasts & inspection planning**
 
